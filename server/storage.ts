@@ -28,7 +28,7 @@ import {
   type AppSetting,
   type InsertAppSetting
 } from "@shared/schema";
-import { locationsOverlap, filterLatestDocuments } from "@shared/locationUtils";
+import { locationsOverlap, filterLatestDocuments, areSameDepartmentForDoc } from "@shared/locationUtils";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -383,6 +383,29 @@ export class SqlServerStorage implements IStorage {
     return result.recordset.length > 0 ? mapDocument(result.recordset[0]) : undefined;
   }
 
+  private async attachCreatorDepartmentIds<T extends Document>(docs: T[]): Promise<(T & { creatorDepartmentId?: string | null })[]> {
+    const needsLookup = docs.some(d => !(d.creatorData as any)?.departmentId);
+    if (!needsLookup || docs.length === 0) {
+      return docs.map(d => ({
+        ...d,
+        creatorDepartmentId: (d.creatorData as any)?.departmentId || null
+      }));
+    }
+    const pool = await getPool();
+    const usersResult = await pool.request().query('SELECT id, username, department_id FROM users');
+    const userDeptMap = new Map<string, string>();
+    for (const u of usersResult.recordset) {
+      if (u.department_id) {
+        if (u.id) userDeptMap.set(u.id, u.department_id);
+        if (u.username) userDeptMap.set(u.username, u.department_id);
+      }
+    }
+    return docs.map(d => ({
+      ...d,
+      creatorDepartmentId: (d.creatorData as any)?.departmentId || userDeptMap.get(d.preparedBy) || null
+    }));
+  }
+
   async getDocumentsByStatus(status: string, latestOnly: boolean = false): Promise<Document[]> {
     const pool = await getPool();
     const query = 'SELECT * FROM documents WHERE status = @status ORDER BY created_at DESC';
@@ -393,7 +416,8 @@ export class SqlServerStorage implements IStorage {
     const docs = result.recordset.map(mapDocument);
 
     if (latestOnly && status === 'issued') {
-      return filterLatestDocuments(docs);
+      const enriched = await this.attachCreatorDepartmentIds(docs);
+      return filterLatestDocuments(enriched);
     }
     return docs;
   }
@@ -442,11 +466,13 @@ export class SqlServerStorage implements IStorage {
 
   async obsoleteSupersededIssuedDocuments(docNumber: string, location?: string, keepDocId?: string): Promise<number> {
     const docs = await this.getDocumentsByDocNumber(docNumber, location);
-    const issuedDocs = docs.filter(d => (d.status || '').toLowerCase().trim() === 'issued');
-    if (issuedDocs.length <= 1) return 0;
+    const rawIssuedDocs = docs.filter(d => (d.status || '').toLowerCase().trim() === 'issued');
+    if (rawIssuedDocs.length <= 1) return 0;
+
+    const issuedDocs = await this.attachCreatorDepartmentIds(rawIssuedDocs);
 
     // The active document to keep is keepDocId if provided, or the one with the highest revisionNo
-    let activeDoc: Document | undefined;
+    let activeDoc: (Document & { creatorDepartmentId?: string | null }) | undefined;
     if (keepDocId) {
       activeDoc = issuedDocs.find(d => d.id === keepDocId);
     }
@@ -456,7 +482,11 @@ export class SqlServerStorage implements IStorage {
 
     let obsoletedCount = 0;
     for (const doc of issuedDocs) {
-      if (doc.id !== activeDoc.id && (Number(doc.revisionNo) || 0) < (Number(activeDoc.revisionNo) || 0)) {
+      if (
+        doc.id !== activeDoc.id &&
+        areSameDepartmentForDoc(doc, activeDoc) &&
+        (Number(doc.revisionNo) || 0) < (Number(activeDoc.revisionNo) || 0)
+      ) {
         console.log(`[Storage] Auto-marking superseded version ${doc.revisionNo} (${doc.id}) of ${docNumber} at ${doc.location || 'All'} as obsolete`);
         await this.updateDocument(doc.id, { status: 'obsolete' });
         obsoletedCount++;
@@ -469,9 +499,10 @@ export class SqlServerStorage implements IStorage {
     try {
       const pool = await getPool();
       const result = await pool.request().query("SELECT * FROM documents WHERE status = 'issued'");
-      const issuedDocs = result.recordset.map(mapDocument);
+      const rawIssuedDocs = result.recordset.map(mapDocument);
+      const issuedDocs = await this.attachCreatorDepartmentIds(rawIssuedDocs);
 
-      const groups = new Map<string, Document[]>();
+      const groups = new Map<string, typeof issuedDocs>();
       for (const doc of issuedDocs) {
         const num = (doc.docNumber || '').trim().toLowerCase();
         if (!num) continue;
@@ -492,6 +523,7 @@ export class SqlServerStorage implements IStorage {
         for (let i = 1; i < sorted.length; i++) {
           const lowerDoc = sorted[i];
           const hasHigherOverlapping = sorted.slice(0, i).some(higherDoc =>
+            areSameDepartmentForDoc(higherDoc, lowerDoc) &&
             locationsOverlap(higherDoc.location, lowerDoc.location)
           );
 
@@ -542,7 +574,8 @@ export class SqlServerStorage implements IStorage {
     const docs = result.recordset.map(mapDocument);
 
     if (latestOnly && status === 'issued') {
-      return filterLatestDocuments(docs);
+      const enriched = await this.attachCreatorDepartmentIds(docs);
+      return filterLatestDocuments(enriched);
     }
     return docs;
   }

@@ -73,15 +73,42 @@ function formatUnitName(u: string): string {
 }
 
 /**
- * Filter documents to only keep the latest revision per document number for overlapping locations.
- * If two documents have the same docNumber and overlapping locations, only the one with the highest revisionNo
- * (or newest createdAt if revisionNo is identical) is kept.
+ * Check if two documents belong to the same department for deduplication / superseding purposes.
+ * Different departments (e.g. Plant - B vs Plant - B1) can share the same docNumber and location
+ * and must NOT hide or obsolete each other.
+ */
+export function areSameDepartmentForDoc(
+  docA: { creatorDepartmentId?: string | null; creatorData?: { departmentId?: string | null } | null },
+  docB: { creatorDepartmentId?: string | null; creatorData?: { departmentId?: string | null } | null }
+): boolean {
+  const deptA = (docA.creatorDepartmentId || docA.creatorData?.departmentId || '').trim().toLowerCase();
+  const deptB = (docB.creatorDepartmentId || docB.creatorData?.departmentId || '').trim().toLowerCase();
+
+  // If both have department IDs, they only match if they are equal
+  if (deptA && deptB) {
+    return deptA === deptB;
+  }
+  // If one has a department ID and the other doesn't (legacy), treat as different departments
+  if (deptA || deptB) {
+    return false;
+  }
+  // Neither has department info (both legacy) -> treat as same scope
+  return true;
+}
+
+/**
+ * Filter documents to only keep the latest revision per document number for overlapping locations
+ * within the same department.
+ * If two documents have the same docNumber, same department, and overlapping locations, only the one
+ * with the highest revisionNo (or newest createdAt if revisionNo is identical) is kept.
  */
 export function filterLatestDocuments<T extends {
   docNumber?: string | null;
   location?: string | null;
   revisionNo?: number | null;
   createdAt?: Date | string | null;
+  creatorDepartmentId?: string | null;
+  creatorData?: { departmentId?: string | null } | null;
 }>(documents: T[]): T[] {
   if (!documents || documents.length === 0) return [];
 
@@ -104,10 +131,11 @@ export function filterLatestDocuments<T extends {
       continue;
     }
 
-    // Check if an already kept document has the same docNumber and overlapping location
+    // Check if an already kept document has the same docNumber, same department, and overlapping location
     const hasNewerOverlapping = kept.some(k => {
       const kDocNum = (k.docNumber || '').trim().toLowerCase();
       if (kDocNum !== docNum) return false;
+      if (!areSameDepartmentForDoc(k, doc)) return false;
       return locationsOverlap(k.location, doc.location);
     });
 
