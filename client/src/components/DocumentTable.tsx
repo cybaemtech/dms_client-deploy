@@ -32,6 +32,7 @@ interface DocumentTableProps {
   documents: Document[];
   onView?: (doc: Document) => void;
   onViewWord?: (doc: Document) => void;
+  onPreviewPdf?: (doc: Document) => void;
   onDownload?: (doc: Document) => void;
   onRevise?: (doc: Document) => void;
   onEdit?: (doc: Document) => void;
@@ -49,6 +50,7 @@ export default function DocumentTable({
   documents,
   onView,
   onViewWord,
+  onPreviewPdf,
   onDownload,
   onRevise,
   onEdit,
@@ -155,6 +157,12 @@ export default function DocumentTable({
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="text-xs">
+                          {onPreviewPdf && doc.status !== "Issued" && (
+                            <DropdownMenuItem onClick={() => onPreviewPdf(doc)} data-testid={`menu-preview-pdf-${doc.id}`}>
+                              <FileText className="w-3.5 h-3.5 mr-2" />
+                              Preview PDF
+                            </DropdownMenuItem>
+                          )}
                           {onViewWord && doc.status !== "Issued" && (
                             <DropdownMenuItem onClick={() => onViewWord(doc)} data-testid={`menu-view-word-${doc.id}`}>
                               <FileText className="w-3.5 h-3.5 mr-2" />

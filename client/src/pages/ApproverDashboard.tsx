@@ -534,9 +534,9 @@ export default function ApproverDashboard({
     setPdfViewerOpen(true);
   };
 
-  const handleViewWord = (doc: Document) => {
-    setWordViewDocId(doc.id);
-    setWordViewerOpen(true);
+  const handlePreviewPdf = (doc: Document) => {
+    const url = `/api/documents/${doc.id}/creator-preview-pdf?userId=${userId}`;
+    window.open(url, '_blank');
   };
 
   const handleDownload = async (doc: Document) => {
@@ -877,7 +877,7 @@ export default function ApproverDashboard({
                     <DocumentTable
                       documents={transformAndFilter(pendingDocs)}
                       onView={handleView}
-                      onViewWord={handleViewWord}
+                      onPreviewPdf={handlePreviewPdf}
                       onDownload={handleDownload}
                       onApprove={handleApprove}
                       onDecline={handleDecline}
@@ -900,7 +900,7 @@ export default function ApproverDashboard({
                     <DocumentTable
                       documents={transformAndFilter(approvedDocs)}
                       onView={handleView}
-                      onViewWord={handleViewWord}
+                      onPreviewPdf={handlePreviewPdf}
                       onDownload={handleDownload}
                       showLocation={true}
                     />
@@ -974,7 +974,7 @@ export default function ApproverDashboard({
         onClose={() => setViewDialogOpen(false)}
         onDownload={handleDownload}
         onViewPdf={handleViewPDF}
-        onViewWord={handleViewWord}
+        onPreviewPdf={handlePreviewPdf}
       />
 
       <WordDocumentViewer

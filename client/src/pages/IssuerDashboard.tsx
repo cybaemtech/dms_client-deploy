@@ -371,9 +371,12 @@ export default function IssuerDashboard({ onLogout, userId = "issuer-1", issuerN
     }
   };
 
-  const handleViewWord = (doc: Document) => {
-    setWordViewDocId(doc.id);
-    setWordViewerOpen(true);
+  const handlePreviewPdf = (doc: Document) => {
+    const status = (doc.status || "").toLowerCase();
+    const url = (status === "approved" || status === "issued")
+      ? `/api/documents/${doc.id}/preview-pdf?userId=${userId}`
+      : `/api/documents/${doc.id}/creator-preview-pdf?userId=${userId}`;
+    window.open(url, '_blank');
   };
 
   const handleDownload = async (doc: Document) => {
@@ -586,7 +589,7 @@ export default function IssuerDashboard({ onLogout, userId = "issuer-1", issuerN
                 <DocumentTable
                   documents={transformedApprovedDocs(approvedDocuments)}
                   onView={handleView}
-                  onViewWord={handleViewWord}
+                  onPreviewPdf={handlePreviewPdf}
                   onDownload={handleDownload}
                   onApprove={handleIssue}
                   onDecline={handleDecline}
@@ -789,7 +792,7 @@ export default function IssuerDashboard({ onLogout, userId = "issuer-1", issuerN
         open={viewDialogOpen}
         onClose={() => setViewDialogOpen(false)}
         onDownload={handleDownload}
-        onViewWord={handleViewWord}
+        onPreviewPdf={handlePreviewPdf}
         onViewPdf={handleViewPDF}
       />
 
