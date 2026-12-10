@@ -310,6 +310,18 @@ export default function ApproverDashboard({
     );
   }, [departmentName, userName, approverName, departmentCode, departmentId]);
 
+  // Helper to check if a document was created by user's department
+  const isCreatedByMyDept = (doc: ApiDocument) => {
+    if (!doc) return false;
+    if (isProductionApprover) {
+      return isProductionClusterDoc(doc);
+    }
+    const matchesDeptId = departmentId && doc.creatorDepartmentId && String(doc.creatorDepartmentId) === String(departmentId);
+    const matchesDeptCode = departmentCode && doc.creatorDepartmentCode && String(doc.creatorDepartmentCode).toLowerCase() === String(departmentCode).toLowerCase();
+    const matchesDeptName = departmentName && (doc as any).creatorDepartmentName && String((doc as any).creatorDepartmentName).toLowerCase() === String(departmentName).toLowerCase();
+    return Boolean(matchesDeptId || matchesDeptCode || matchesDeptName);
+  };
+
   const { data: pendingDocs = [], isLoading: isLoadingDocs } = useQuery<ApiDocument[]>({
     queryKey: ["/api/documents", "pending", isProductionApprover ? "production-cluster" : departmentId],
     queryFn: async () => {
@@ -323,6 +335,9 @@ export default function ApproverDashboard({
       const docs: ApiDocument[] = await response.json();
       if (isProductionApprover) {
         return docs.filter(isProductionClusterDoc);
+      }
+      if (departmentId || departmentCode || departmentName) {
+        return docs.filter(isCreatedByMyDept);
       }
       return docs;
     },
@@ -342,6 +357,9 @@ export default function ApproverDashboard({
       const docs: ApiDocument[] = await response.json();
       if (isProductionApprover) {
         return docs.filter(isProductionClusterDoc);
+      }
+      if (departmentId || departmentCode || departmentName) {
+        return docs.filter(isCreatedByMyDept);
       }
       return docs;
     },
@@ -390,6 +408,9 @@ export default function ApproverDashboard({
       if (isProductionApprover) {
         return docs.filter(isProductionClusterDoc);
       }
+      if (departmentId || departmentCode || departmentName) {
+        return docs.filter(isCreatedByMyDept);
+      }
       return docs;
     },
     refetchInterval: 10000,
@@ -408,6 +429,9 @@ export default function ApproverDashboard({
       const docs: ApiDocument[] = await response.json();
       if (isProductionApprover) {
         return docs.filter(isProductionClusterDoc);
+      }
+      if (departmentId || departmentCode || departmentName) {
+        return docs.filter(isCreatedByMyDept);
       }
       return docs;
     },
@@ -568,18 +592,6 @@ export default function ApproverDashboard({
       approvedDate.getMonth() === today.getMonth() &&
       approvedDate.getFullYear() === today.getFullYear();
   }).length;
-
-  // Helper to check if a document was created by user's department
-  const isCreatedByMyDept = (doc: ApiDocument) => {
-    if (!doc) return false;
-    if (isProductionApprover) {
-      return isProductionClusterDoc(doc);
-    }
-    const matchesDeptId = departmentId && doc.creatorDepartmentId && String(doc.creatorDepartmentId) === String(departmentId);
-    const matchesDeptCode = departmentCode && doc.creatorDepartmentCode && String(doc.creatorDepartmentCode).toLowerCase() === String(departmentCode).toLowerCase();
-    const matchesDeptName = departmentName && (doc as any).creatorDepartmentName && String((doc as any).creatorDepartmentName).toLowerCase() === String(departmentName).toLowerCase();
-    return Boolean(matchesDeptId || matchesDeptCode || matchesDeptName);
-  };
 
   // Helper to check if user's department is in doc.departments
   const isDeptInDocDepartments = (doc: ApiDocument) => {
