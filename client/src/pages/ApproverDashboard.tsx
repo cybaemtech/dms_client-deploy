@@ -769,33 +769,6 @@ export default function ApproverDashboard({
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-          <StatCard
-            title="Pending Approval"
-            value={pendingDocs.length}
-            icon={Clock}
-            variant="amber"
-          />
-          <StatCard
-            title="Approved Today"
-            value={todayApproved}
-            icon={CheckCircle}
-            variant="green"
-          />
-          <StatCard
-            title="Declined"
-            value={declinedDocs.length}
-            icon={XCircle}
-            variant="red"
-          />
-          <StatCard
-            title="Total Reviewed"
-            value={approvedDocs.length + pendingDocs.length + declinedDocs.length}
-            icon={FileText}
-            variant="blue"
-          />
-        </div>
-
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
           <div className="lg:col-span-3 space-y-3">
             <div className="flex flex-col md:flex-row gap-3 items-end md:items-center justify-between mb-2">

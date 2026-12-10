@@ -553,47 +553,6 @@ export default function CreatorDashboardWithAPI({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-6 gap-2.5">
-          <StatCard
-            title="Total"
-            value={totalAllDocs}
-            icon={FileText}
-            variant="blue"
-            trend={`${myDeptTotalCount} Dept · ${otherDeptDocs.length} Other Dept`}
-          />
-          <StatCard
-            title="Revised"
-            value={revisedDocs.length}
-            icon={RefreshCw}
-            variant="green"
-          />
-          <StatCard
-            title="Pending"
-            value={pendingDocs.length}
-            icon={Clock}
-            variant="amber"
-          />
-          <StatCard
-            title="Approved"
-            value={approvedDocs.length}
-            icon={CheckCircle}
-            variant="green"
-          />
-          <StatCard
-            title="Reject"
-            value={declinedDocs.length}
-            icon={XCircle}
-            variant="red"
-          />
-          <StatCard
-            title="Issued"
-            value={totalIssuedCount}
-            icon={Send}
-            variant="purple"
-            trend={`${myDeptDocuments.length} Dept · ${otherDeptDocs.length} Other Dept`}
-          />
-        </div>
-
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
           <div className="lg:col-span-3 space-y-3">
             <div className="flex items-center gap-2 flex-wrap">

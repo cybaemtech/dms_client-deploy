@@ -542,37 +542,6 @@ export default function IssuerDashboard({ onLogout, userId = "issuer-1", issuerN
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-          <StatCard
-            title="Pending Issue"
-            value={approvedDocuments.length}
-            icon={Clock}
-            variant="amber"
-            trend="Approved documents"
-          />
-          <StatCard
-            title="Issued Today"
-            value={issuedToday}
-            icon={Send}
-            variant="green"
-            trend="Ready to distribute"
-          />
-          <StatCard
-            title="Total Issued"
-            value={issuedDocuments.length}
-            icon={FileText}
-            variant="blue"
-            trend="All time issued"
-          />
-          <StatCard
-            title="Master Copies"
-            value={issuedDocuments.length}
-            icon={Archive}
-            variant="purple"
-            trend="With version history"
-          />
-        </div>
-
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
           <div className="lg:col-span-3 space-y-4">
             <div className="flex items-center gap-2 flex-wrap">

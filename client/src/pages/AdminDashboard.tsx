@@ -1304,54 +1304,6 @@ export default function AdminDashboard({ onLogout, userId = "admin-1", adminName
           </div>
         </motion.div>
 
-        <motion.div
-          className="grid grid-cols-2 lg:grid-cols-4 gap-2.5"
-          variants={containerVariants}
-        >
-          <StatCardAnimated
-            title="Total Documents"
-            value={stats?.documents.total || 0}
-            icon={FileText}
-            trend={`${stats?.documents.recentCount || 0} this month`}
-            trendUp={true}
-            color="bg-primary"
-            delay={0}
-          />
-          <StatCardAnimated
-            title="Pending Approval"
-            value={stats?.documents.pending || 0}
-            icon={Clock}
-            trend="Awaiting review"
-            color="bg-amber-500"
-            delay={0.1}
-          />
-          <StatCardAnimated
-            title="Issued Documents"
-            value={stats?.documents.issued || 0}
-            icon={CheckCircle}
-            trend="Active in system"
-            trendUp={true}
-            color="bg-green-500"
-            delay={0.2}
-          />
-          <StatCardAnimated
-            title="Obsolete Documents"
-            value={stats?.documents.obsolete || 0}
-            icon={Archive}
-            trend="Superseded versions"
-            color="bg-slate-500"
-            delay={0.3}
-          />
-          <StatCardAnimated
-            title="Total Users"
-            value={stats?.users.total || 0}
-            icon={Users}
-            trend={`${stats?.departments.total || 0} departments`}
-            color="bg-purple-500"
-            delay={0.3}
-          />
-        </motion.div>
-
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full space-y-3.5">
           <motion.div variants={itemVariants}>
             <TabsList className="bg-slate-100 p-0.5 h-9">
