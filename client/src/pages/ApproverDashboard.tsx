@@ -139,7 +139,7 @@ export function isProductionClusterDepartment(deptId?: string | null, deptName?:
   }
   if (deptName) {
     const norm = normalizeString(deptName);
-    if (norm.includes("group ii") || norm.includes("group - ii") || norm.includes("group-ii") || norm.includes("group 2")) {
+    if (/\bgroup[\s-]*ii\b|\bgroup[\s-]*2\b/i.test(norm)) {
       return false;
     }
   }
@@ -184,7 +184,7 @@ export function isProductionClusterDoc(doc: ApiDocument): boolean {
 
   if (allDeptNames.some(name => {
     const norm = normalizeString(name);
-    return norm.includes("group ii") || norm.includes("group - ii") || norm.includes("group-ii") || norm.includes("group 2");
+    return /\bgroup[\s-]*ii\b|\bgroup[\s-]*2\b/i.test(norm);
   })) {
     return false;
   }

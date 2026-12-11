@@ -641,7 +641,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       ]);
       const creatorEmail = (creator?.username || "").toLowerCase().trim();
       const creatorDeptNorm = (creator?.departmentName || "").toLowerCase().replace(/[–—]/g, "-").trim();
-      const isGroupII = creatorDeptNorm.includes("group ii") || creatorDeptNorm.includes("group - ii") || creatorDeptNorm.includes("group-ii") || creatorDeptNorm.includes("group 2");
+      const isGroupII = /\bgroup[\s-]*ii\b|\bgroup[\s-]*2\b/i.test(creatorDeptNorm);
       const isProdClusterCreator =
         !isGroupII &&
         (PRODUCTION_PREPARER_EMAILS.has(creatorEmail) ||
