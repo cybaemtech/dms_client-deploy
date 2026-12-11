@@ -975,6 +975,24 @@ export default function ApproverDashboard({
         onDownload={handleDownload}
         onViewPdf={handleViewPDF}
         onPreviewPdf={handlePreviewPdf}
+        actionConfig={{
+          mode: "approve",
+          actorName: approverName,
+          onApprove: (doc, data) => {
+            approveMutation.mutate({
+              documentId: doc.id,
+              approvalRemarks: data.remarks,
+              departments: data.departments,
+              approverName: data.approverName,
+            });
+          },
+          onDecline: (doc, remarks) => {
+            declineMutation.mutate({
+              documentId: doc.id,
+              declineRemarks: remarks,
+            });
+          },
+        }}
       />
 
       <WordDocumentViewer

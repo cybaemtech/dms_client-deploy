@@ -794,6 +794,25 @@ export default function IssuerDashboard({ onLogout, userId = "issuer-1", issuerN
         onDownload={handleDownload}
         onPreviewPdf={handlePreviewPdf}
         onViewPdf={handleViewPDF}
+        actionConfig={{
+          mode: "issue",
+          actorName: issuerName,
+          onApprove: (doc, data) => {
+            issueMutation.mutate({
+              docId: doc.id,
+              issuerName: data.approverName,
+              remarks: data.remarks,
+              departments: data.departments,
+              docNumber: data.docNumber,
+            });
+          },
+          onDecline: (doc, remarks) => {
+            declineMutation.mutate({
+              docId: doc.id,
+              remarks,
+            });
+          },
+        }}
       />
 
       <PDFViewer

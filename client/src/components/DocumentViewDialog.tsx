@@ -1,12 +1,23 @@
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Document } from "./DocumentTable";
-import { Download, FileText, Calendar, User, Hash, Clock, AlertCircle, GitCompare, Globe, FileQuestion, Timer } from "lucide-react";
+import { Download, FileText, Calendar, User, Hash, Clock, AlertCircle, GitCompare, Globe, FileQuestion, Timer, CheckCircle, XCircle } from "lucide-react";
 import StatusBadge from "./StatusBadge";
 import WorkflowProgress, { WorkflowStep } from "./WorkflowProgress";
+import DepartmentMultiSelect from "./DepartmentMultiSelect";
+
+export interface DocumentViewActionConfig {
+  mode: "approve" | "issue";
+  actorName: string;
+  onApprove: (doc: Document, data: { remarks: string; departments: string[]; approverName: string; docNumber: string }) => void;
+  onDecline: (doc: Document, remarks: string) => void;
+}
 
 interface DocumentViewDialogProps {
   document: Document | null;
@@ -16,6 +27,7 @@ interface DocumentViewDialogProps {
   onViewWord?: (doc: Document) => void;
   onViewPdf?: (doc: Document) => void;
   onPreviewPdf?: (doc: Document) => void;
+  actionConfig?: DocumentViewActionConfig;
 }
 
 interface DocumentDetails {
@@ -53,7 +65,11 @@ export default function DocumentViewDialog({
   onViewWord,
   onViewPdf,
   onPreviewPdf,
+  actionConfig,
 }: DocumentViewDialogProps) {
+  const [remarks, setRemarks] = useState("");
+  const [selectedDepartments, setSelectedDepartments] = useState<string[]>([]);
+
   const { data: docDetails, isLoading } = useQuery<DocumentDetails>({
     queryKey: ["/api/documents", document?.id],
     queryFn: async () => {
@@ -65,7 +81,25 @@ export default function DocumentViewDialog({
     enabled: open && !!document?.id,
   });
 
+  useEffect(() => {
+    if (open) {
+      setRemarks("");
+      setSelectedDepartments(
+        docDetails?.departments?.map((d) => d.id) ||
+        document?.departments?.map((d) => d.id).filter(Boolean) ||
+        []
+      );
+    }
+  }, [open, document?.id, docDetails?.departments]);
+
   if (!document) return null;
+
+  const docStatusLower = (document.status || "").toLowerCase();
+  const canTakeAction = Boolean(
+    actionConfig &&
+    ((actionConfig.mode === "approve" && docStatusLower === "pending") ||
+      (actionConfig.mode === "issue" && docStatusLower === "approved"))
+  );
 
   const getWorkflowStep = (): WorkflowStep => {
     switch (document.status) {
@@ -354,11 +388,90 @@ export default function DocumentViewDialog({
               <h3 className="text-lg font-semibold mb-4">Document Workflow</h3>
               <WorkflowProgress currentStep={getWorkflowStep()} />
             </Card>
+
+            {canTakeAction && actionConfig && (
+              <Card className="p-6 border-primary/30 bg-primary/5 space-y-4">
+                <h3 className="text-lg font-semibold">
+                  {actionConfig.mode === "issue" ? "Issue or Decline Document" : "Approve or Decline Document"}
+                </h3>
+
+                <div className="space-y-2">
+                  <Label>{actionConfig.mode === "issue" ? "Issued By" : "Approved By"}</Label>
+                  <Input
+                    value={actionConfig.actorName}
+                    readOnly
+                    disabled
+                    className="bg-muted cursor-not-allowed"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="view-action-remarks">Remarks *</Label>
+                  <Textarea
+                    id="view-action-remarks"
+                    placeholder={
+                      actionConfig.mode === "issue"
+                        ? "Add issuance remarks (or reason for declining)..."
+                        : "Add approval remarks (or reason for declining)..."
+                    }
+                    value={remarks}
+                    onChange={(e) => setRemarks(e.target.value)}
+                    rows={3}
+                    className="bg-background"
+                    data-testid="input-view-action-remarks"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Share with Departments (Optional)</Label>
+                  <DepartmentMultiSelect
+                    selectedDepartments={selectedDepartments}
+                    onChange={setSelectedDepartments}
+                  />
+                </div>
+              </Card>
+            )}
           </div>
         )}
 
-        <DialogFooter>
+        <DialogFooter className="gap-2">
           <Button variant="outline" onClick={onClose}>Close</Button>
+          {canTakeAction && actionConfig && (
+            <>
+              <Button
+                variant="destructive"
+                disabled={!remarks.trim()}
+                onClick={() => {
+                  actionConfig.onDecline(document, remarks);
+                  setRemarks("");
+                  onClose();
+                }}
+                data-testid="button-view-decline"
+              >
+                <XCircle className="w-4 h-4 mr-2" />
+                Decline
+              </Button>
+              <Button
+                variant="default"
+                disabled={!remarks.trim()}
+                onClick={() => {
+                  actionConfig.onApprove(document, {
+                    remarks,
+                    departments: selectedDepartments,
+                    approverName: actionConfig.actorName,
+                    docNumber: docDetails?.docNumber || document.docNumber,
+                  });
+                  setRemarks("");
+                  onClose();
+                }}
+                className="bg-green-600 hover:bg-green-700 text-white"
+                data-testid="button-view-approve-issue"
+              >
+                <CheckCircle className="w-4 h-4 mr-2" />
+                {actionConfig.mode === "issue" ? "Issued" : "Approve"}
+              </Button>
+            </>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
