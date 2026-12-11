@@ -69,6 +69,7 @@ interface Notification {
 // 12 Production departments that share a single approver (Mr. Hemant Khariwale - production@neelikon.com)
 export const PRODUCTION_CLUSTER_DEPARTMENTS = [
   "Production",
+  "Production Common",
   "Production Group – III",
   "Production Group - III",
   "Production Group – IV",
@@ -153,6 +154,7 @@ export function isProductionClusterDepartment(deptId?: string | null, deptName?:
     const norm = normalizeString(deptName);
     if (
       norm === "production" ||
+      norm === "production common" ||
       norm.startsWith("production group - iii") || norm.startsWith("production group iii") ||
       norm.startsWith("production group - iv") || norm.startsWith("production group iv") ||
       norm.startsWith("production group - v") || norm.startsWith("production group v") ||
@@ -792,6 +794,7 @@ export default function ApproverDashboard({
                       <SelectContent>
                         <SelectItem value="all">All 12 Departments</SelectItem>
                         <SelectItem value="Production">Production</SelectItem>
+                        <SelectItem value="Production Common">Production Common</SelectItem>
                         <SelectItem value="Production Group - III">Production Group – III</SelectItem>
                         <SelectItem value="Production Group - IV">Production Group – IV</SelectItem>
                         <SelectItem value="Production Group - V">Production Group – V</SelectItem>

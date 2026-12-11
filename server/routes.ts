@@ -599,19 +599,77 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       await storage.updateDocument(document.id, { wordFilePath: filePath });
 
-      // Production-plant rule: notify only the approver(s) whose location overlaps
-      // with the document's location (single approver per plant covers all 12 departments).
-      // Fall back to ALL approvers when no location is set on the document or the approver.
+      // Production-cluster rule: all 12 production preparers/departments route exclusively
+      // to the single Production Approver (Mr. Hemant Khariwale - production@neelikon.com).
+      // For other departments, notify approver(s) matching the creator's department (or overlapping location).
       const allApprovers = await storage.getUsersByRole("approver");
-      const docLocation = document.location || null;
-      const approversToNotify = allApprovers.filter(approver => {
-        const approverLocation = approver.location || null;
-        // If either has no location, notify (global approver)
-        if (!docLocation || !approverLocation) return true;
-        // Otherwise only notify if their location overlaps the document's location
-        return locationsOverlap(approverLocation, docLocation);
-      });
-      // Ensure at least one approver is notified (fallback to all if none matched)
+      const PRODUCTION_PREPARER_EMAILS = new Set([
+        "productioncommon@neelikon.com",
+        "ravindra.k@neelikon.com",
+        "sanjaybhoir@neelikon.com",
+        "mahesh@neelikon.com",
+        "devendra.patil@neelikon.com",
+        "kunal.pimple@neelikon.com",
+        "manojpatil@neelikon.com",
+        "jagtap@neelikon.com",
+        "almeida@neelikon.com",
+        "malekar@neelikon.com",
+        "parte@neelikon.com",
+        "rakeshparte@neelikon.com",
+        "nitinpatil@neelikon.com",
+      ]);
+      const creatorEmail = (creator?.username || "").toLowerCase().trim();
+      const creatorDeptNorm = (creator?.departmentName || "").toLowerCase().replace(/[–—]/g, "-").trim();
+      const isGroupII = creatorDeptNorm.includes("group ii") || creatorDeptNorm.includes("group - ii") || creatorDeptNorm.includes("group-ii") || creatorDeptNorm.includes("group 2");
+      const isProdClusterCreator =
+        !isGroupII &&
+        (PRODUCTION_PREPARER_EMAILS.has(creatorEmail) ||
+          creatorDeptNorm === "production" ||
+          creatorDeptNorm === "production common" ||
+          creatorDeptNorm.startsWith("production group - iii") ||
+          creatorDeptNorm.startsWith("production group iii") ||
+          creatorDeptNorm.startsWith("production group - iv") ||
+          creatorDeptNorm.startsWith("production group iv") ||
+          creatorDeptNorm.startsWith("production group - v") ||
+          creatorDeptNorm.startsWith("production group v") ||
+          creatorDeptNorm.startsWith("production group - vi") ||
+          creatorDeptNorm.startsWith("production group vi") ||
+          creatorDeptNorm.startsWith("production plant - c") ||
+          creatorDeptNorm.startsWith("production plant-c") ||
+          creatorDeptNorm.startsWith("production plant c") ||
+          creatorDeptNorm.startsWith("plant - a") ||
+          creatorDeptNorm.startsWith("plant a") ||
+          creatorDeptNorm.startsWith("plant - b") ||
+          creatorDeptNorm.startsWith("plant b") ||
+          creatorDeptNorm.startsWith("plant - c") ||
+          creatorDeptNorm.startsWith("plant c") ||
+          creatorDeptNorm.startsWith("plant - f") ||
+          creatorDeptNorm.startsWith("plant f") ||
+          creatorDeptNorm.includes("blending & processing") ||
+          creatorDeptNorm.includes("blending and processing"));
+
+      let approversToNotify: typeof allApprovers = [];
+      if (isProdClusterCreator) {
+        approversToNotify = allApprovers.filter(a => {
+          const u = (a.username || "").toLowerCase().trim();
+          const n = (a.fullName || "").toLowerCase().trim();
+          const c = (a.departmentCode || "").toUpperCase().trim();
+          const d = (a.departmentName || "").toLowerCase().trim();
+          return u === "production@neelikon.com" || u.startsWith("production@") || n.includes("hemant") || n.includes("khariwale") || c === "PROD" || d === "production";
+        });
+      } else if (creator?.departmentId) {
+        approversToNotify = allApprovers.filter(a => a.departmentId === creator.departmentId);
+      }
+
+      if (approversToNotify.length === 0) {
+        const docLocation = document.location || null;
+        approversToNotify = allApprovers.filter(approver => {
+          const approverLocation = approver.location || null;
+          if (!docLocation || !approverLocation) return true;
+          return locationsOverlap(approverLocation, docLocation);
+        });
+      }
+
       const finalApprovers = approversToNotify.length > 0 ? approversToNotify : allApprovers;
       for (const approver of finalApprovers) {
         await storage.createNotification({
