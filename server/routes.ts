@@ -330,19 +330,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const trimmedDocNum = docNumber.trim();
       const existingDocs = await storage.getDocumentsByDocNumber(trimmedDocNum, location);
 
+      // If editing an existing document, resolve its record so we can exclude its revision chain
+      // and fall back to its creator's departmentId if the client didn't send one.
+      let excludeDoc: any = null;
+      let effectiveDeptId: string | null = departmentId || null;
+      if (excludeDocId) {
+        excludeDoc = await storage.getDocument(excludeDocId);
+        if (!effectiveDeptId && excludeDoc) {
+          effectiveDeptId = excludeDoc.creatorData?.departmentId || null;
+          if (!effectiveDeptId && excludeDoc.preparedBy) {
+            const prepUser = await storage.getUser(excludeDoc.preparedBy);
+            effectiveDeptId = prepUser?.departmentId || null;
+          }
+        }
+      }
+
       const conflict = existingDocs.find(d => {
-        if (excludeDocId && d.id === excludeDocId) return false;
+        if (excludeDocId && (
+          d.id === excludeDocId ||
+          (excludeDoc?.previousVersionId && d.id === excludeDoc.previousVersionId) ||
+          d.previousVersionId === excludeDocId
+        )) {
+          return false;
+        }
         const st = (d.status || "").toLowerCase().trim();
         if (!["pending", "approved", "issued", "declined"].includes(st)) return false;
 
-        // Production-plant rule: if the caller supplied a departmentId,
+        // Production-plant rule: if we have a departmentId for the caller/document,
         // only flag as duplicate when the existing doc belongs to the SAME department.
         // Different departments at the same location may hold the same document number.
         // If the existing doc has no departmentId (legacy doc), treat as different dept — allow.
-        if (departmentId) {
+        if (effectiveDeptId) {
           const existingDeptId =
             (d.creatorData && d.creatorData.departmentId) ? d.creatorData.departmentId : null;
-          if (!existingDeptId || existingDeptId !== departmentId) {
+          if (!existingDeptId || existingDeptId !== effectiveDeptId) {
             // Different department or legacy doc with no dept info — not a duplicate
             return false;
           }

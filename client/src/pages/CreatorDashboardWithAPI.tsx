@@ -738,11 +738,15 @@ export default function CreatorDashboardWithAPI({
           reviewDueDate: selectedDoc.reviewDueDate,
           duePeriodYears: selectedDoc.duePeriodYears,
           reasonForRevision: selectedDoc.reasonForRevision,
-          departments: selectedDoc.departments
+          departments: selectedDoc.departments,
+          creatorDepartmentId: selectedDoc.creatorDepartmentId,
+          creatorData: (selectedDoc as any).creatorData,
+          previousVersionId: selectedDoc.previousVersionId,
         } : null}
         open={editDialogOpen}
         onClose={() => setEditDialogOpen(false)}
         onSave={handleSaveEdit}
+        departmentId={departmentId}
       />
 
       <DeleteConfirmDialog

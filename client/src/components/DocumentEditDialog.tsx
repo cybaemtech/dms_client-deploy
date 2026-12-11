@@ -64,6 +64,7 @@ interface DocumentEditDialogProps {
   open: boolean;
   onClose: () => void;
   onSave?: (docId: string, data: any) => Promise<void> | void;
+  departmentId?: string | null;
 }
 
 export default function DocumentEditDialog({
@@ -71,6 +72,7 @@ export default function DocumentEditDialog({
   open,
   onClose,
   onSave,
+  departmentId,
 }: DocumentEditDialogProps) {
   const form = useForm<DocumentFormValues>({
     resolver: zodResolver(documentSchema),
@@ -199,7 +201,7 @@ export default function DocumentEditDialog({
             docNumber: watchedDocNumber.trim(),
             location: watchedLocation || undefined,
             excludeDocId: doc?.id,
-            departmentId: doc?.creatorDepartmentId || doc?.creatorData?.departmentId || undefined,
+            departmentId: doc?.creatorDepartmentId || doc?.creatorData?.departmentId || departmentId || undefined,
           }),
         });
         if (response.ok) {
@@ -294,7 +296,7 @@ export default function DocumentEditDialog({
               docNumber: data.docNumber.trim(),
               location: data.location || undefined,
               excludeDocId: doc.id,
-              departmentId: doc?.creatorDepartmentId || doc?.creatorData?.departmentId || undefined,
+              departmentId: doc?.creatorDepartmentId || doc?.creatorData?.departmentId || departmentId || undefined,
             }),
           });
           if (checkRes.ok) {
